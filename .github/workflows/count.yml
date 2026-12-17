@@ -1,0 +1,34 @@
+name: Theme downloads
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 15 * * *'
+    - cron: '17 15 31 12 *'
+permissions:
+  contents: write
+concurrency:
+  group: grass-downloads
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Save download total and close the free release after December
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TZ: Asia/Seoul
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          data=$(gh api "$repo/releases/486410528")
+          jq -e '.tag_name=="grass-v1"' <<<"$data" >/dev/null
+          if [[ $(jq -r .draft <<<"$data") == true ]]; then exit 0; fi
+          total=$(jq -er '.assets[] | select(.name=="grass.ktheme") | .download_count' <<<"$data")
+          date=$(date '+%Y-%m-%d %H:%M')
+          log=$(gh api "$repo/contents/stats/history.json")
+          rows=$(jq -r .content <<<"$log" | base64 -d)
+          updated=$(jq --arg date "$date" --argjson total "$total" 'map(select(.date[:10]!=$date[:10])) + [{date:$date,total:$total}]' <<<"$rows")
+          gh api -X PUT "$repo/contents/stats/history.json" -f message="Record theme downloads for $date" -f sha="$(jq -r .sha <<<"$log")" -f content="$(base64 -w0 <<<"$updated")" --silent
+          if [[ "$date" > "2026-12-31 23:59" ]]; then
+            gh api -X PATCH "$repo/releases/486410528" -F draft=true --jq '.draft' | grep -qx true
+          fi
