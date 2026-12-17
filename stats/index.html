@@ -1,0 +1,24 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>테마 다운로드 통계 · 젬마타타</title><link rel="stylesheet" href="../style.css">
+<style>strong{font-size:44px;color:#4862c4;letter-spacing:-2px}#time{margin-bottom:14px}table{width:100%;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;border-collapse:collapse}th,td{padding:9px 0;border-bottom:1px solid #eef0f6}th:first-child,td:first-child{text-align:left}tr:last-child td{border-bottom:0}</style>
+<main><a class="blog" href="../">← 젬마타타 카톡테마</a><section><h1>다운로드 통계</h1><p id="time">GitHub에서 집계 중…</p><h2>치이카와 연두 잔디</h2><strong id="total" aria-live="polite">…</strong> 회
+<p>무료 파일의 누적 다운로드 요청 수예요. 반복 다운로드를 포함하며 설치 완료 수와 다를 수 있어요.</p><button id="reload" class="cta">새로고침</button></section>
+<section><h2>날짜별 기록</h2><p>한국 시간 기준 하루 한 번 기록합니다. 증가는 직전 기록 이후의 차이예요.</p><table><thead><tr><th>기록 시각</th><th>증가</th><th>누적</th></tr></thead><tbody></tbody></table></section>
+<section><h2>버튼 클릭과 구매</h2><p>Google Analytics 이벤트 보고서에서 theme_download_click은 무료 다운로드 클릭, theme_shop_click은 유료 테마 페이지 이동입니다. 실제 주문은 리틀리에서 확인해 주세요.</p><a class="blog" href="https://analytics.google.com/">Google Analytics ↗</a><a class="blog" href="https://app.litt.ly/">리틀리 관리 ↗</a></section></main>
+<script>
+const get=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error(r.status);return r.json()};
+async function refresh(){
+ const el=id=>document.getElementById(id);
+ el('reload').disabled=true;
+ const [release,log]=await Promise.allSettled([get('https://api.github.com/repos/leegemma/gemmatata-themes/releases/tags/grass-v1'),get('https://raw.githubusercontent.com/leegemma/gemmatata-themes/main/stats/history.json')]);
+ const rows=log.value||[];
+ const n=release.value?.assets.find(a=>a.name==='grass.ktheme')?.download_count;
+ const count=n??rows.at(-1)?.total;
+ el('total').textContent=count?.toLocaleString('ko-KR')??'—';
+ el('time').textContent=n!=null?'GitHub 집계 · '+new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' (한국 시간)':count!=null?'마지막 저장 기록 기준':'집계를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
+ const table=document.querySelector('tbody');table.replaceChildren();
+ rows.forEach((r,i)=>{const tr=table.insertRow(0);for(const value of [r.date,r.total-(rows[i-1]?.total||0),r.total])tr.insertCell().textContent=value});
+ if(!rows.length)table.insertRow().insertCell().textContent='첫 기록 준비 중';
+ el('reload').disabled=false;
+}
+document.getElementById('reload').onclick=refresh;refresh();
+</script></html>
