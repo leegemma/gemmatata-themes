@@ -3,8 +3,8 @@ const live = location.hostname === 'leegemma.github.io';
 const end = Date.parse('2027-01-01T00:00:00+09:00');
 const sale = $('#buy').href;
 const file = 'https://github.com/leegemma/gemmatata-themes/releases/download/grass-v1/grass.ktheme';
-const event = name => {
-  if (live && window.gtag) gtag('event',name,{theme_id:'grass-v1',transport_type:'beacon'});
+const event = (name, themeId = 'grass-v1') => {
+  if (live && window.gtag) gtag('event',name,{theme_id:themeId,transport_type:'beacon'});
 };
 function update(){
   const current = Date.now() < end;
@@ -23,7 +23,26 @@ function update(){
     $('#action a').onclick=()=>event('grass_shop_click');
   }
 }
-update();setInterval(update,30000);addEventListener('pageshow',update);
+function updateRakko(){
+  const current=Date.now()<end;
+  const action=$('#rakko-action');
+  if(action.dataset.active===String(current)) return;
+  action.dataset.active=String(current);
+  if(current){
+    const url='https://github.com/leegemma/gemmatata-themes/releases/download/rakko-christmas-v1/rakko.ktheme';
+    action.innerHTML='<a class="cta" href="'+url+'">테마 다운로드 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>';
+    action.querySelector('a').onclick=e=>{
+      if(Date.now()>=end){e.preventDefault();updateRakko();return}
+      event('theme_download_click','rakko-christmas-v1');
+    };
+  }else{
+    $('#rakko-badge').textContent='무료 공유 종료';
+    $('#rakko-until').textContent='무료 공유 기간이 끝났어요.';
+    action.innerHTML='<a class="cta" href="https://blog.naver.com/pinbeemo/224523231150">테마 소개 보기 ↗</a>';
+  }
+}
+function updateThemes(){update();updateRakko()}
+updateThemes();setInterval(updateThemes,30000);addEventListener('pageshow',updateThemes);
 $('#buy').onclick=()=>{if(live && window.gtag) gtag('event','theme_shop_click',{transport_type:'beacon'})};
 const dialog=$('dialog');
 document.querySelectorAll('.photo').forEach(btn=>btn.onclick=()=>{

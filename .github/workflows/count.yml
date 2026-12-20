@@ -13,6 +13,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - name: Close Rakko free release after December
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TZ: Asia/Seoul
+        run: |
+          set -euo pipefail
+          date=$(date '+%Y-%m-%d %H:%M')
+          if [[ "$date" > "2026-12-31 23:59" ]]; then
+            repo="repos/$GITHUB_REPOSITORY"
+            data=$(gh api "$repo/releases/490104992")
+            jq -e '.tag_name=="rakko-christmas-v1"' <<<"$data" >/dev/null
+            if [[ $(jq -r .draft <<<"$data") == false ]]; then
+              gh api -X PATCH "$repo/releases/490104992" -F draft=true --jq '.draft' | grep -qx true
+            fi
+          fi
       - name: Save download total and close the free release after December
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
