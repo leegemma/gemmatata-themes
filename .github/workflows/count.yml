@@ -43,7 +43,7 @@ jobs:
               gh api -X PATCH "$repo/releases/490106309" -F draft=true --jq '.draft' | grep -qx true
             fi
           fi
-      - name: Save download total and close the free release after December
+      - name: Save all download totals and close the free release after December
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TZ: Asia/Seoul
@@ -53,11 +53,20 @@ jobs:
           data=$(gh api "$repo/releases/486410528")
           jq -e '.tag_name=="grass-v1"' <<<"$data" >/dev/null
           if [[ $(jq -r .draft <<<"$data") == true ]]; then exit 0; fi
-          total=$(jq -er '.assets[] | select(.name=="grass.ktheme") | .download_count' <<<"$data")
+          # Authenticated release IDs also work after the Christmas releases become drafts.
+          count() {
+            jq -er --arg file "$1" '.assets[] | select(.name==$file) | .download_count'
+          }
+          grass=$(count grass.ktheme <<<"$data")
+          christmas=$(gh api "$repo/releases/490106309" | count chiikawa-christmas.ktheme)
+          rakko=$(gh api "$repo/releases/490104992" | count rakko.ktheme)
           date=$(date '+%Y-%m-%d %H:%M')
           log=$(gh api "$repo/contents/stats/history.json")
           rows=$(jq -r .content <<<"$log" | base64 -d)
-          updated=$(jq --arg date "$date" --argjson total "$total" 'map(select(.date[:10]!=$date[:10])) + [{date:$date,total:$total}]' <<<"$rows")
+          updated=$(jq --arg date "$date" --argjson grass "$grass" --argjson christmas "$christmas" --argjson rakko "$rakko" '
+            map(select(.counts == null or .date[:10]!=$date[:10])) +
+            [{date:$date,counts:{grass:$grass,christmas:$christmas,rakko:$rakko}}]
+          ' <<<"$rows")
           gh api -X PUT "$repo/contents/stats/history.json" -f message="Record theme downloads for $date" -f sha="$(jq -r .sha <<<"$log")" -f content="$(base64 -w0 <<<"$updated")" --silent
           if [[ "$date" > "2026-12-31 23:59" ]]; then
             gh api -X PATCH "$repo/releases/486410528" -F draft=true --jq '.draft' | grep -qx true

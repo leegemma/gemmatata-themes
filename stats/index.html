@@ -1,24 +1,81 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>테마 다운로드 통계 · 젬마타타</title><link rel="stylesheet" href="../style.css">
-<style>strong{font-size:44px;color:#4862c4;letter-spacing:-2px}#time{margin-bottom:14px}table{width:100%;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;border-collapse:collapse}th,td{padding:9px 0;border-bottom:1px solid #eef0f6}th:first-child,td:first-child{text-align:left}tr:last-child td{border-bottom:0}</style>
-<main><a class="blog" href="../">← 젬마타타 카톡테마</a><section><h1>다운로드 통계</h1><p id="time">GitHub에서 집계 중…</p><h2>치이카와 연두 잔디</h2><strong id="total" aria-live="polite">…</strong> 회
+<style>strong{font-size:44px;color:#4862c4;letter-spacing:-2px}#time{margin-bottom:14px}table{width:100%;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;border-collapse:collapse}th,td{padding:9px 0;border-bottom:1px solid #eef0f6}th:first-child,td:first-child{text-align:left}tr:last-child td{border-bottom:0}dl{margin:12px 0}dl div{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid #eef0f6;font-size:15px}dd{margin:0;font-weight:700;color:#4862c4;white-space:nowrap}select{width:100%;margin:12px 0 4px;padding:10px;border:1px solid #ccd5ee;border-radius:10px;background:white;color:inherit;font:inherit}</style>
+<main><a class="blog" href="../">← 젬마타타 카톡테마</a><section><h1>다운로드 통계</h1><p id="time">GitHub에서 집계 중…</p><h2>무료 테마 전체</h2><strong id="total" aria-live="polite">…</strong> 회<dl id="themes"></dl>
 <p>무료 파일의 누적 다운로드 요청 수예요. 반복 다운로드를 포함하며 설치 완료 수와 다를 수 있어요.</p><button id="reload" class="cta">새로고침</button></section>
-<section><h2>날짜별 기록</h2><p>한국 시간 기준 하루 한 번 기록합니다. 증가는 직전 기록 이후의 차이예요.</p><table><thead><tr><th>기록 시각</th><th>증가</th><th>누적</th></tr></thead><tbody></tbody></table></section>
+<section><h2>날짜별 기록</h2><p>한국 시간 기준으로 매일 기록해요. 증가는 직전 기록과의 차이예요. 크리스마스 테마와 전체 합계는 12월 22일부터 기록했어요.</p><select id="filter" aria-label="기록을 볼 테마"><option value="all">무료 테마 전체</option></select><table><thead><tr><th>기록 시각</th><th>증가</th><th>누적</th></tr></thead><tbody></tbody></table></section>
 <section><h2>버튼 클릭과 구매</h2><p>Google Analytics 이벤트 보고서에서 theme_download_click은 무료 다운로드 클릭, theme_shop_click은 유료 테마 페이지 이동입니다. 실제 주문은 리틀리에서 확인해 주세요.</p><a class="blog" href="https://analytics.google.com/">Google Analytics ↗</a><a class="blog" href="https://app.litt.ly/">리틀리 관리 ↗</a></section></main>
 <script>
-const get=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw Error(r.status);return r.json()};
-async function refresh(){
- const el=id=>document.getElementById(id);
- el('reload').disabled=true;
- const [release,log]=await Promise.allSettled([get('https://api.github.com/repos/leegemma/gemmatata-themes/releases/tags/grass-v1'),get('https://raw.githubusercontent.com/leegemma/gemmatata-themes/main/stats/history.json')]);
- const rows=log.value||[];
- const n=release.value?.assets.find(a=>a.name==='grass.ktheme')?.download_count;
- const count=n??rows.at(-1)?.total;
- el('total').textContent=count?.toLocaleString('ko-KR')??'—';
- el('time').textContent=n!=null?'GitHub 집계 · '+new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' (한국 시간)':count!=null?'마지막 저장 기록 기준':'집계를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.';
- const table=document.querySelector('tbody');table.replaceChildren();
- rows.forEach((r,i)=>{const tr=table.insertRow(0);for(const value of [r.date,r.total-(rows[i-1]?.total||0),r.total])tr.insertCell().textContent=value});
- if(!rows.length)table.insertRow().insertCell().textContent='첫 기록 준비 중';
- el('reload').disabled=false;
+const themes = {
+  grass: ['치이카와 연두 잔디', 'grass.ktheme'],
+  christmas: ['치이카와 하치와레 크리스마스', 'chiikawa-christmas.ktheme'],
+  rakko: ['랏코 크리스마스', 'rakko.ktheme']
+};
+const keys = Object.keys(themes);
+const el = id => document.getElementById(id);
+const format = n => n?.toLocaleString('ko-KR') ?? '—';
+let rows = [];
+for (const key of keys) {
+  const name = themes[key][0];
+  el('filter').add(new Option(name, key));
+  const row = document.createElement('div');
+  row.innerHTML = '<dt></dt><dd>…</dd>';
+  row.firstChild.textContent = name;
+  row.lastChild.id = key;
+  el('themes').append(row);
 }
-document.getElementById('reload').onclick=refresh;refresh();
+function sum(counts) {
+  if (keys.every(k => Number.isInteger(counts[k]))) return keys.reduce((n,k) => n + counts[k], 0);
+}
+function renderHistory() {
+  const key = el('filter').value;
+  const table = document.querySelector('tbody');
+  table.replaceChildren();
+  let previous;
+  for (const row of rows) {
+    // Older records only counted grass.
+    const counts = row.counts ?? {grass:row.total};
+    const n = key === 'all' ? sum(counts) : counts[key];
+    if (n == null) continue;
+    const tr = table.insertRow(0);
+    const delta = previous == null ? '—' : format(n - previous);
+    for (const value of [row.date, delta, format(n)]) tr.insertCell().textContent = value;
+    previous = n;
+  }
+  if (previous == null) table.insertRow().insertCell().textContent = '기록을 불러올 수 없어요.';
+}
+async function get(url) {
+  const r = await fetch(url, {cache:'no-store'});
+  if (!r.ok) throw Error(r.status);
+  return r.json();
+}
+async function refresh() {
+  el('reload').disabled = true;
+  try {
+    const [live, log] = await Promise.allSettled([
+      get('https://api.github.com/repos/leegemma/gemmatata-themes/releases'),
+      get('https://raw.githubusercontent.com/leegemma/gemmatata-themes/main/stats/history.json').catch(() => get('./history.json'))
+    ]);
+    rows = log.value ?? rows;
+    const assets = live.value?.flatMap(r => r.assets) ?? [];
+    const counts = {};
+    const saved = rows.at(-1);
+    let fallback = false;
+    for (const k of keys) {
+      const n = assets.find(a => a.name === themes[k][1])?.download_count;
+      if (n == null) fallback = true;
+      counts[k] = n ?? saved?.counts?.[k] ?? (k === 'grass' ? saved?.total : undefined);
+      el(k).textContent = format(counts[k]) + '회';
+    }
+    el('total').textContent = format(sum(counts));
+    el('time').textContent = sum(counts) == null ? '일부 통계를 불러오지 못했어요.' :
+      fallback ? '저장 기록 포함 · ' + saved.date + ' (한국 시간)' :
+      'GitHub 집계 · ' + new Date().toLocaleString('ko-KR',{timeZone:'Asia/Seoul'}) + ' (한국 시간)';
+    renderHistory();
+  } finally {
+    el('reload').disabled = false;
+  }
+}
+el('filter').onchange = renderHistory;
+el('reload').onclick = refresh;
+refresh();
 </script></html>
