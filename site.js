@@ -11,7 +11,7 @@ function update(){
   if ($('#action').dataset.active===String(current)) return;
   $('#action').dataset.active=String(current);
   if(current){
-    $('#action').innerHTML='<a class="cta" id="download" href="'+file+'">테마 다운로드 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>';
+    $('#action').innerHTML='<a class="cta" id="download" href="'+file+'">테마 무료 다운로드 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>';
     $('#download').onclick=e=>{
       if(Date.now()>=end){e.preventDefault();update();return}
       event('theme_download_click');
@@ -34,7 +34,7 @@ function updateChristmas(){
   if(current){
     const url=christmasUrl;
     const tag=url.split('/').at(-2);
-    action.innerHTML='<a class="cta" href="'+url+'">테마 다운로드 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>';
+    action.innerHTML='<a class="cta" href="'+url+'">테마 무료 다운로드 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>';
     action.querySelector('a').onclick=e=>{
       if(Date.now()>=end){e.preventDefault();updateChristmas();return}
       event('theme_download_click',tag);
