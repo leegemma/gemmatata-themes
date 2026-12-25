@@ -54,5 +54,13 @@
       "christmas": 4,
       "rakko": 5
     }
+  },
+  {
+    "date": "2026-12-26 05:20",
+    "counts": {
+      "grass": 8,
+      "christmas": 6,
+      "rakko": 5
+    }
   }
 ]
