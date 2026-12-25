@@ -1,7 +1,7 @@
 const $ = q => document.querySelector(q);
 const live = location.hostname === 'leegemma.github.io';
 const end = Date.parse('2027-01-01T00:00:00+09:00');
-const sale = $('#buy').href;
+const sale = $('#buy')?.href;
 const file = 'https://github.com/leegemma/gemmatata-themes/releases/download/grass-v1/grass.ktheme';
 const event = (name, themeId = 'grass-v1') => {
   if (live && window.gtag) gtag('event',name,{theme_id:themeId,transport_type:'beacon'});
@@ -23,16 +23,20 @@ function update(){
     $('#action a').onclick=()=>event('grass_shop_click');
   }
 }
-function updateChristmas(id, tag, filename, post){
+const christmas = $('.feature[data-post]');
+const christmasUrl = christmas?.querySelector('.cta').href;
+function updateChristmas(){
+  const {id, dataset:{post}} = christmas;
   const current=Date.now()<end;
   const action=$('#'+id+'-action');
-  if(action.dataset.active===String(current)) return;
+  if(!action || action.dataset.active===String(current)) return;
   action.dataset.active=String(current);
   if(current){
-    const url='https://github.com/leegemma/gemmatata-themes/releases/download/'+tag+'/'+filename;
+    const url=christmasUrl;
+    const tag=url.split('/').at(-2);
     action.innerHTML='<a class="cta" href="'+url+'">테마 다운로드 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>';
     action.querySelector('a').onclick=e=>{
-      if(Date.now()>=end){e.preventDefault();updateChristmas(id,tag,filename,post);return}
+      if(Date.now()>=end){e.preventDefault();updateChristmas();return}
       event('theme_download_click',tag);
     };
   }else{
@@ -42,12 +46,11 @@ function updateChristmas(id, tag, filename, post){
   }
 }
 function updateThemes(){
-  update();
-  updateChristmas('chiikawa-christmas','chiikawa-christmas-v1','chiikawa-christmas.ktheme','224522856491');
-  updateChristmas('rakko','rakko-christmas-v1','rakko.ktheme','224523231150');
+  if ($('#action')) update();
+  if (christmas) updateChristmas();
 }
 updateThemes();setInterval(updateThemes,30000);addEventListener('pageshow',updateThemes);
-$('#buy').onclick=()=>{if(live && window.gtag) gtag('event','theme_shop_click',{transport_type:'beacon'})};
+if ($('#buy')) $('#buy').onclick=()=>{if(live && window.gtag) gtag('event','theme_shop_click',{transport_type:'beacon'})};
 const dialog=$('dialog');
 document.querySelectorAll('.photo').forEach(btn=>btn.onclick=()=>{
   const img=btn.querySelector('img');
