@@ -1,7 +1,7 @@
 const $ = q => document.querySelector(q);
 const live = location.hostname === 'leegemma.github.io';
 const end = Date.parse('2027-01-01T00:00:00+09:00');
-const sale = $('#buy')?.href;
+const sale = $('#action a')?.href;
 const file = 'https://github.com/leegemma/gemmatata-themes/releases/download/grass-v1/grass.ktheme';
 const event = (name, themeId = 'grass-v1') => {
   if (live && window.gtag) gtag('event',name,{theme_id:themeId,transport_type:'beacon'});
@@ -50,7 +50,6 @@ function updateThemes(){
   if (christmas) updateChristmas();
 }
 updateThemes();setInterval(updateThemes,30000);addEventListener('pageshow',updateThemes);
-if ($('#buy')) $('#buy').onclick=()=>{if(live && window.gtag) gtag('event','theme_shop_click',{transport_type:'beacon'})};
 const dialog=$('dialog');
 document.querySelectorAll('.photo').forEach(btn=>btn.onclick=()=>{
   const img=btn.querySelector('img');
